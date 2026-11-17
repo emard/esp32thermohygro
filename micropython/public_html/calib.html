@@ -27,7 +27,7 @@
 
     function splitIntoPairs(arr)
     {
-      const pairs = [];
+      var pairs = [];
       for (let i = 0; i < arr.length; i += 2)
         pairs.push(arr.slice(i, i + 2));
       return pairs;
@@ -43,11 +43,11 @@
       tbody.appendChild(create_table_row("th","Serial","Points"));
       const npoints=Object.keys(values).length;
       tbody.appendChild(create_table_row("td",serial_hex,Math.floor(npoints/2)));
-      unit_str="";
+      var unit_str="";
       if(unit=="T") unit_str="T [°C]";
       if(unit=="RH") unit_str="RH [%]";
       tbody.appendChild(create_table_row("th","in "+unit_str,"out "+unit_str));
-      point_pairs=splitIntoPairs(values).sort((a, b) => (a[0] > b[0]));
+      const point_pairs=splitIntoPairs(values).sort((a, b) => (a[0] > b[0]));
       for(pair of point_pairs)
         tbody.appendChild(create_table_row("td",pair[0],pair[1]));
       tbody.appendChild(create_table_row("td","",""));
@@ -164,33 +164,26 @@
       var idStartsWith = "caltab";
       var calib_tables = document.querySelectorAll(`[id^=${idStartsWith}]`);
 
-      var json_str='{';
-
       if(1) // TODO cleanup
       {
         for(var table of calib_tables)
         {
-          json_str+=".";
           if(1) // TODO cleanup
           {
             // table.id is string like "caltab_0_T" or "caltab_12345678_RH"
             var caltab_serial_unit=table.id.split("_");
             serial=caltab_serial_unit[1];
             unit=caltab_serial_unit[2];
-            json_str+=serial;
-            json_str+=unit;
             calib_rows=table.querySelectorAll(`tr`);
             {
               var row_n=0; // count rows
               for(var row of calib_rows)
               {
-                json_str+="*";
                 calib_cells=row.querySelectorAll(`td`);
                 var col_n=0;
                 var prepare_row=[];
                 for(var cell of calib_cells)
                 {
-                  json_str+="+";
                   if(cell.textContent)
                   {
                     if(row_n==1 && col_n==0)
@@ -230,15 +223,24 @@
                 row_n+=1;
               }
             }
+            // table values read is done, but it may be unsorted.
+            // sorting values:
+            if(caltab)
+            {
+              if(caltab[serial])
+                if(caltab[serial][unit])
+                {
+                  const point_pairs=splitIntoPairs(caltab[serial][unit]).sort((a, b) => (a[0] > b[0]));
+                  var sorted_calib=[];
+                  for(pair of point_pairs)
+                    sorted_calib.push(pair[0],pair[1]);
+                  caltab[serial][unit]=sorted_calib;
+                }
+            }
           }
         }
       }
-      json_str+='       "0":{"T": [-41, -41, 105, 105], "RH": [0, 0, 100, 100]},';
-      json_str+='"12345678":{"T": [-42, -42, 105, 105], "RH": [0, 0, 100, 100]} ';
-      json_str+='}';
-      // discard collected json_str for debugging
-      // make real json for output
-      json_str=JSON.stringify(caltab); // jsonization
+      const json_str=JSON.stringify(caltab); // jsonization
       var show_json_str=document.getElementById("show_json_str");
       if(0)
         show_json_str.innerHTML=json_str; // shows json string for debugging
