@@ -24,3 +24,6 @@
     row is deleted only if both values are deleted
 [x] move calibration setting to calib.html page
 [ ] version
+[ ] calib vector must be first sorted (use javascript),
+    then stored in the micropython variable
+    otherwise wrong calib
