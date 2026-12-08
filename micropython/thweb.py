@@ -380,7 +380,7 @@ async def upload_file(request):
     crc = 0
 
     async for name, value in FormDataIter(request):
-        if name == 'file' and isinstance(value, FileUpload):
+        if name == 'filename' and isinstance(value, FileUpload):
             filename = value.filename
             print(f"Receiving: {filename}")
 
