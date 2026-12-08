@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>&#x1F321;&#x2602; HELP</title>
+  <link rel="stylesheet" type="text/css" media="all" href="styles.css"/>
+  <script type="text/javascript">
+    // shorten typing: document.getElementById -> $id
+    function $id(id)
+    {
+      return document.getElementById(id);
+    }
+
+    window.onload = function ()
+    {
+      // run this code at page load
+    }
+  </script>
+</head>
+<body>
+  <h1>THERMOHYGROMETER HELP &#x1F321;&#x2602;</h1>
+  <p>
+  <a href="index.html">Home</a>
+  </p>
+  <h2>UPLOAD</h2>
+  <form action="/upload" method="post" enctype="multipart/form-data" enctype="application/octet-stream">
+  <input type="file" name="file">
+  <button type="submit">Upload</button>
+  </form>
+</body>
+</html>

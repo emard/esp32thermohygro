@@ -13,8 +13,9 @@ from sht75 import SHT75
 from sht85 import SHT85
 from time import time
 import dst
-import os,network,ntptime,machine
+import os,network,ntptime,machine,asyncio
 import thpinout,thwificfg,thlogcfg,thname,thcalib,interp1d,ssd1306txt,thdisp
+
 
 logfilef="/public_html/thlog%04d.csv"
 
@@ -192,6 +193,7 @@ def log2file():
       pass
 
 app=Microdot()
+
 Response.default_content_type='text/html'
 if implementation.name=="micropython":
   # for esp32
@@ -361,6 +363,71 @@ async def index(request):
     pass
   return logstatus()
 
+# file upload
+# upload: limit max file size
+Request.max_content_length = 1024*1024  # 1 MB
+Request.max_body_length = 2048
+Request.max_readline = 8 * 1024
+
+@app.post('/upload')
+async def upload_file(request):
+    """Handle multipart form upload"""
+    from microdot.multipart import FormDataIter, FileUpload
+    import binascii
+
+    bytes_written = 0
+    filename = None
+    crc = 0
+
+    async for name, value in FormDataIter(request):
+        if name == 'file' and isinstance(value, FileUpload):
+            filename = value.filename
+            print(f"Receiving: {filename}")
+
+            # Stream file in chunks
+            with open(filename, 'wb') as f:
+              while True:
+                data = await value.read(256)
+                if not data:
+                    break
+                f.write(data)
+
+                crc = binascii.crc32(data, crc)
+                bytes_written += len(data)
+              f.close()
+
+    crc = crc & 0xFFFFFFFF
+    print(f"Complete: {bytes_written} bytes, CRC32: 0x{crc:08x}")
+
+    return Response(
+        body={'filename': filename, 'size': bytes_written, 'crc32': f'0x{crc:08x}'},
+        status_code=201
+    )
+
+
+# for file upload from microdot: multipart.py and helpers.py
+from microdot.multipart import with_form_data
+@app.post('/upload_defunct')
+@with_form_data
+async def upload(request):
+    # obtain the filename and size from request headers
+    filename = request.headers['Content-Disposition'].split(
+        'file=')[1].strip('"')
+    size = int(request.headers['Content-Length'])
+
+    # sanitize the filename
+    filename = filename.replace('/', '_')
+
+    # write the file to the files directory in 1K chunks
+    with open('/upload/' + filename, 'wb') as f:
+        while size > 0:
+            chunk = await request.stream.read(min(size, 1024))
+            f.write(chunk)
+            size -= len(chunk)
+
+    print('Successfully saved file: ' + filename)
+    return ''
+    
 # static files
 @app.route('<path:path>')
 async def static(request, path):
