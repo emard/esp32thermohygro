@@ -369,11 +369,24 @@ Request.max_content_length = 1024*1024  # 1 MB
 Request.max_body_length = 2048
 Request.max_readline = 8 * 1024
 
-@app.post('/upload')
-async def upload_file(request):
+@app.post('/upload/<path:path>')
+async def upload_file(request, path):
     """Handle multipart form upload"""
     from microdot.multipart import FormDataIter, FileUpload
     import binascii
+
+    # Allow only destinations beneath this fixed upload directory.
+    root = '/'
+    path=path.replace("//","/")
+    path=path.replace("//","/")
+    if path=="/":
+      dest_dir=path
+    else:
+      dest_dir = root+path
+
+    if not dest_dir.startswith(root):
+        print("Invalid destination path:",dest_dir)
+        return 'Invalid destination path', 400
 
     bytes_written = 0
     filename = None
@@ -382,10 +395,16 @@ async def upload_file(request):
     async for name, value in FormDataIter(request):
         if name == 'filename' and isinstance(value, FileUpload):
             filename = value.filename
-            print(f"Receiving: {filename}")
+            xfilename = filename.replace('/', '_').replace('\\', '_')
+            if dest_dir=="/":
+              xfilepath = "/"+filename
+            else:
+              xfilepath = dest_dir+"/"+filename
+
+            print(f"Receiving: {filename} to {xfilepath}")
 
             # Stream file in chunks
-            with open(filename, 'wb') as f:
+            with open(xfilepath, 'wb') as f:
               while True:
                 data = await value.read(256)
                 if not data:
@@ -405,29 +424,6 @@ async def upload_file(request):
     )
 
 
-# for file upload from microdot: multipart.py and helpers.py
-from microdot.multipart import with_form_data
-@app.post('/upload_defunct')
-@with_form_data
-async def upload(request):
-    # obtain the filename and size from request headers
-    filename = request.headers['Content-Disposition'].split(
-        'file=')[1].strip('"')
-    size = int(request.headers['Content-Length'])
-
-    # sanitize the filename
-    filename = filename.replace('/', '_')
-
-    # write the file to the files directory in 1K chunks
-    with open('/upload/' + filename, 'wb') as f:
-        while size > 0:
-            chunk = await request.stream.read(min(size, 1024))
-            f.write(chunk)
-            size -= len(chunk)
-
-    print('Successfully saved file: ' + filename)
-    return ''
-    
 # static files
 @app.route('<path:path>')
 async def static(request, path):

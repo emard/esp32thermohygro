@@ -22,8 +22,13 @@
   <p>
   <a href="index.html">Home</a>
   </p>
-  <h2>UPLOAD</h2>
-  <form action="/upload" method="post" enctype="multipart/form-data" enctype="application/octet-stream">
+  <h2>UPLOAD TO /</h2>
+  <form action="/upload//" method="post" enctype="multipart/form-data" enctype="application/octet-stream">
+  <input type="file" name="filename">
+  <button type="submit">Upload</button>
+  </form>
+  <h2>UPLOAD TO /public_html</h2>
+  <form action="/upload/public_html" method="post" enctype="multipart/form-data" enctype="application/octet-stream">
   <input type="file" name="filename">
   <button type="submit">Upload</button>
   </form>
